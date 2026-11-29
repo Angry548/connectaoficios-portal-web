@@ -23,6 +23,7 @@ import './App.css'
 import PromotionsPage from './pages/promociones/PromotionsPage'
 import PromotionPlansPage from './pages/promociones/PromotionPlansPage'
 import ContractedPromotionsPage from './pages/promociones/ContractedPromotionsPage'
+import CatalogosPage from './pages/catalogos/CatalogosPage'
 
 export default function App() {
   return (
@@ -69,6 +70,9 @@ export default function App() {
             <Route path="planes" element={<PromotionPlansPage />} />
             <Route path="contratadas" element={<ContractedPromotionsPage />} />
           </Route>
+
+          <Route path="/catalogos/categorias" element={<CatalogosPage key="categorias" tipo="categorias" />} />
+          <Route path="/catalogos/zonas" element={<CatalogosPage key="zonas" tipo="zonas" />} />
 
           <Route
             path="/reportes"
