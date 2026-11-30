@@ -101,7 +101,8 @@ export default function App() {
             />
           </Route>
 
-          <Route path="/mi-perfil" element={<AdminProfilePage />} />
+          <Route path="/mi-perfil" element={<AdminProfilePage key="lectura" />} />
+          <Route path="/mi-perfil/editar" element={<AdminProfilePage key="editar" editable />} />
 
           <Route
             path="/cambiar-contrasena"
