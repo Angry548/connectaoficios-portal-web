@@ -16,6 +16,7 @@ export default function PromotionsPage() {
     <Tabs value={tab} variant="scrollable" sx={{ mb: 3 }}>
       <Tab component={Link} to="/promociones/planes" value="/promociones/planes" label="Planes de Promoción" />
       <Tab component={Link} to="/promociones/contratadas" value="/promociones/contratadas" label="Promociones Contratadas" />
+      <Tab component={Link} to="/promociones/transacciones" value="/promociones/transacciones" label="Transacciones e ingresos" />
     </Tabs>
     <Outlet />
   </Box>
