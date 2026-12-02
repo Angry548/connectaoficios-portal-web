@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import BuildOutlined from '@mui/icons-material/BuildOutlined'
 import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined'
@@ -12,6 +12,7 @@ import { chapters, carlos, screens, mapArt, workerChat, portal } from './journey
 import { ConnectionField } from './ConnectionField'
 import { DemoPortrait } from './DemoPortrait'
 import { useJourneyTimeline } from './useJourneyTimeline'
+import { motionQuery, useMobileJourney } from './useMobileJourney'
 import './ConnectaJourney.css'
 
 function Check({ draw = false }) {
@@ -55,6 +56,13 @@ function Profile() {
     <div><strong>{carlos.name}</strong><span><LocationOnOutlined /> {carlos.trade} · {carlos.location}</span><b><StarRounded /> {carlos.rating} · {carlos.reviews} reseñas</b></div>
   </div>
 }
+
+const requestFields = [
+  [LocationOnOutlined, 'Lugar', demo.location],
+  [CalendarTodayOutlined, 'Fecha', demo.date],
+  [ScheduleOutlined, 'Hora', demo.time],
+  [PaymentsOutlined, 'Pago', 'Forma aceptada por Carlos'],
+]
 
 function Stage({ stage }) {
   return (
@@ -104,10 +112,9 @@ function Stage({ stage }) {
           <div className="cj-scene" data-scene="request">
             <div className="cj-note cj-fields">
               <strong>{demo.service}</strong>
-              <span data-beat><b><LocationOnOutlined />Lugar</b>{demo.location}</span>
-              <span data-beat><b><CalendarTodayOutlined />Fecha</b>{demo.date}</span>
-              <span data-beat><b><ScheduleOutlined />Hora</b>{demo.time}</span>
-              <span data-beat><b><PaymentsOutlined />Pago</b>Forma aceptada por Carlos</span>
+              {requestFields.map(([Icon, label, value]) => (
+                <span key={label} data-beat><b><Icon />{label}</b>{value}</span>
+              ))}
               <span className="cj-request-sent" data-beat><Check draw /> Solicitud enviada</span>
             </div>
           </div>
@@ -130,42 +137,124 @@ function Stage({ stage }) {
   )
 }
 
-function ChapterVisual({ chapter }) {
+function ChapterVisual({ chapter, mobile }) {
   const { key, image, alt, alternate } = chapter
   if (key === 'completion') return <div className="cj-static-complete"><Check /><strong>Servicio completado</strong></div>
   if (key === 'ecosystem') return <EcosystemMark />
 
-  const browser = key === 'admin'
-  return <div className={browser ? 'cj-static-browser' : 'cj-static-phones'}>
-    <img src={image} alt={alt} width={browser ? 1680 : 640} height={browser ? 1010 : 1270} loading="lazy" decoding="async" />
-    {alternate && <img src={alternate} alt={browser ? 'Solicitud en el teléfono de Daniela' : 'Chat desde el teléfono de Carlos'}
-      width="640" height="1270" loading="lazy" decoding="async" />}
+  if (key === 'admin') return (
+    <div className="cj-static-browser">
+      <figure className="cj-static-report">
+        <figcaption>Portal administrativo</figcaption>
+        <div><img src={image} alt={alt} width="1680" height="1010" loading="lazy" decoding="async" /></div>
+      </figure>
+      <img src={alternate} alt="Solicitud en el teléfono de Daniela" width="640" height="1270" loading="lazy" decoding="async" />
+    </div>
+  )
+
+  return (
+    <div className="cj-static-visual">
+      <div className="cj-static-phones">
+        <img src={image} alt={alt} width="640" height="1270" loading="lazy" decoding="async" />
+        {alternate && <img src={alternate} alt="Chat desde el teléfono de Carlos" width="640" height="1270" loading="lazy" decoding="async" />}
+      </div>
+      {mobile && key === 'intro' && <div className="cj-caption"><DemoPortrait person="daniela" />Necesito instalar una luminaria.</div>}
+      {mobile && key === 'service' && <div className="cj-caption">{demo.service} · Desde $25</div>}
+      {mobile && key === 'chat' && <div className="cj-caption">{demo.messages[0]}</div>}
+      {['map', 'professional', 'trust'].includes(key) && <Profile />}
+      {key === 'request' && <dl className="cj-static-fields">
+        {requestFields.map(([Icon, label, value]) => (
+          <div key={label}><dt><Icon />{label}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>}
+      {mobile && key === 'request' && <strong className="cj-sent"><Check />Solicitud enviada</strong>}
+    </div>
+  )
+}
+
+const mobileQuery = '(max-width: 899px), (pointer: coarse)'
+const mobileChapters = chapters.filter(chapter => chapter.key !== 'completion')
+function subscribeMobile(update) {
+  const query = window.matchMedia(mobileQuery)
+  query.addEventListener('change', update)
+  return () => query.removeEventListener('change', update)
+}
+
+function DesktopStage({ section }) {
+  const stage = useRef(null)
+  useJourneyTimeline(section, stage, chapters)
+  return <Stage stage={stage} />
+}
+
+function MobileExtra({ chapter }) {
+  switch (chapter.key) {
+    case 'intro': return <span className="cj-caption"><DemoPortrait person="daniela" />Necesito instalar una luminaria.</span>
+    case 'search': return <><span>Buscar por oficio</span><span>Asistente inteligente</span></>
+    case 'professional':
+    case 'map': return <Profile />
+    case 'service': return <span>{demo.service} · Desde $25</span>
+    case 'request': return <>{requestFields.map(([Icon, label, value]) => <span key={label}><Icon />{label} · {value}</span>)}<strong>Solicitud enviada ✓</strong></>
+    case 'chat': return <>{demo.messages.slice(0, 2).map((message, index) => <span key={message}>{index ? 'Carlos' : 'Daniela'} · {message}</span>)}</>
+    case 'trust': return <span>★ {carlos.rating} · {carlos.reviews} reseñas</span>
+    case 'admin': return <span>Reporte enviado → Reportes</span>
+    default: return null
+  }
+}
+
+function MobileJourney() {
+  const stage = useRef(null)
+  useMobileJourney(stage, mobileChapters)
+  const length = mobileChapters.reduce((sum, chapter) => sum + chapter.duration, 0)
+  return <div className="mj-track" style={{ '--mj-distance': length * 77 + 'svh' }}>
+    {mobileChapters.filter(chapter => chapter.id).map(chapter => {
+      const start = mobileChapters.slice(0, mobileChapters.indexOf(chapter)).reduce((sum, item) => sum + item.duration, 0)
+      return <span key={chapter.id} className="cj-anchor" id={chapter.id} tabIndex={-1}
+        style={{ top: 'calc(var(--mj-distance) * ' + (start + chapter.duration * .65) / length + ')' }} />
+    })}
+    <div className="cj-stage mj-stage" ref={stage} data-chapter="intro">
+      <div className="mj-copy">{mobileChapters.map(({ key, title, detail }, i) =>
+        <div key={key} data-copy={key}><span className="cj-kicker">ConnectaOficios · {String(i + 1).padStart(2, '0')}</span>
+          <h2>{key === 'service' ? 'Elige el servicio que necesitas.' : title}</h2><p>{detail}</p></div>)}</div>
+      <div className="mj-product">
+        <div className="mj-ring" aria-hidden="true" />
+        <PhoneMockup>{Object.entries(screens).map(([key, src]) => <img key={key} data-image={key} src={src} alt={mobileChapters.find(item => item.phone === key)?.title} />)}</PhoneMockup>
+        <PhoneMockup secondary><img src={workerChat} alt="Chat desde el teléfono de Carlos" /></PhoneMockup>
+        <div className="mj-report"><PortalMockup /></div>
+        <div className="mj-network"><EcosystemMark /></div>
+      </div>
+      <div className="mj-extras">{mobileChapters.map(chapter => <div data-extra={chapter.key} key={chapter.key}><MobileExtra chapter={chapter} /></div>)}</div>
+    </div>
   </div>
+}
+
+function subscribeMotion(update) {
+  const query = window.matchMedia(motionQuery)
+  query.addEventListener('change', update)
+  return () => query.removeEventListener('change', update)
 }
 
 export function ConnectaJourney() {
   const section = useRef(null)
-  const stage = useRef(null)
-  useJourneyTimeline(section, stage, chapters)
+  const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia(mobileQuery).matches)
+  const motion = useSyncExternalStore(subscribeMotion, () => window.matchMedia(motionQuery).matches)
 
   return <>
     <section id="como-funciona" className="cj" tabIndex={-1} ref={section} aria-label="Una historia de ConnectaOficios">
-      <Stage stage={stage} />
-      <ol className="cj-chapters">
-        {chapters.map((chapter, index) => (
-          <li key={chapter.key} data-tone={chapter.tone}>
-            {chapter.id && <span id={chapter.id} className="cj-anchor" />}
+      {!mobile && <DesktopStage section={section} />}
+      {mobile && motion ? <MobileJourney /> : <ol className={mobile ? "cj-chapters cj-handheld" : "cj-chapters"}>
+        {(mobile ? mobileChapters : chapters).map((chapter, index) => (
+          <li key={chapter.key} data-step={chapter.key} data-tone={chapter.tone}>
+            {chapter.id && <span id={chapter.id} className="cj-anchor" tabIndex={-1} />}
             <article>
-              <div><span className="cj-kicker">{String(index + 1).padStart(2, '0')} / {chapters.length}</span>
+              <div><span className="cj-kicker">{mobile && 'ConnectaOficios · '}{String(index + 1).padStart(2, '0')}{!mobile && ' / ' + chapters.length}</span>
                 <h2>{chapter.title}</h2><p>{chapter.detail}</p>
-                {chapter.key === 'intro' && <p className="cj-person"><DemoPortrait person="daniela" />{demo.client}</p>}
-                {chapter.key === 'professional' && <p className="cj-person"><DemoPortrait person="carlos" />{carlos.name}</p>}
+                {!mobile && chapter.key === 'intro' && <p className="cj-person"><DemoPortrait person="daniela" />{demo.client}</p>}
               </div>
-              <ChapterVisual chapter={chapter} />
+              <ChapterVisual chapter={chapter} mobile={mobile} />
             </article>
           </li>
         ))}
-      </ol>
+      </ol>}
     </section>
     <div className="cj-exit landing-wrap">
       <Link to="/login" className="landing-button landing-button-outline">Ingresar al portal administrativo</Link>

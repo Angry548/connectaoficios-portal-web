@@ -5,7 +5,7 @@ import { bindJourneyNavigation, journeyLabelForHash } from './journeyNavigation'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const desktop = '(min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference)'
+const desktop = '(min-width: 900px) and (min-height: 650px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
 const resumeKey = 'connecta-journey:reload-position'
 const motion = {
   intro: [0, 0, 1], search: [0, -1, 1], map: [3, 0, .95], professional: [5, 0, .94],

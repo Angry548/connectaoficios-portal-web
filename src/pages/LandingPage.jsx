@@ -63,8 +63,8 @@ function LandingNavbar({ role, selectRole, followJourneyLink }) {
     const sections = ['inicio', 'como-funciona', 'funciones', 'administracion', 'experiencias', 'descargar']
       .map((id) => document.getElementById(id)).filter(Boolean)
     const journey = document.getElementById('como-funciona')
-    const stage = journey?.querySelector('.cj-stage')
     const journeySection = () => {
+      const stage = journey?.querySelector('.cj-stage')
       if (!journey?.hasAttribute('data-cinematic') || !stage?.dataset.chapter) return undefined
       if (stage.dataset.inView === 'true') return journeySectionForChapter(stage.dataset.chapter)
       const { top, height } = stage.getBoundingClientRect()
@@ -98,7 +98,7 @@ function LandingNavbar({ role, selectRole, followJourneyLink }) {
       if (activeJourneySection) flushSync(() => setCurrentSection(activeJourneySection))
       else update()
     })
-    if (stage) observer.observe(stage, { attributeFilter: ['data-chapter', 'data-in-view'] })
+    if (journey) observer.observe(journey, { subtree: true, attributeFilter: ['data-chapter', 'data-in-view'] })
     window.addEventListener('scroll', update, { passive: true })
     window.addEventListener('resize', update)
     return () => {
