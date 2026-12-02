@@ -13,14 +13,15 @@ for (const rol of ['Administrador', 'AdministradorPrincipal']) {
       sessionStorage.setItem('adminToken', token)
       sessionStorage.setItem('adminUser', JSON.stringify(user))
     }, { token, user })
+    await page.route('**/api/**', route => route.fulfill({ json: {} }))
     await page.route('https://photos.example.test/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="teal"/></svg>' }))
-    await page.route('http://127.0.0.1:8080/api/users/42', route => route.fulfill({ json: user }))
-    await page.route('http://127.0.0.1:8081/api/perfiles/fotos', route => {
+    await page.route('**/api/users/42', route => route.fulfill({ json: user }))
+    await page.route('**/api/perfiles/fotos', route => {
       const { usuarios } = route.request().postDataJSON()
       return route.fulfill({ json: usuarios.map(u => ({ ...u, fotoUrl })) })
     })
-    await page.route('http://127.0.0.1:8081/api/perfiles-administrador/administrador/42', route => route.fulfill({ json: { fotoUrl } }))
-    await page.route('http://127.0.0.1:8080/api/users/me', async route => {
+    await page.route('**/api/perfiles-administrador/administrador/42', route => route.fulfill({ json: { fotoUrl } }))
+    await page.route('**/api/users/me', async route => {
       expect(route.request().method()).toBe('PUT')
       expect(route.request().headers().authorization).toBe('Bearer ' + token)
       const body = route.request().postDataJSON()
@@ -33,26 +34,40 @@ for (const rol of ['Administrador', 'AdministradorPrincipal']) {
       user = { ...user, ...body }
       await route.fulfill({ json: { message: 'Datos personales actualizados correctamente.', user } })
     })
-    await page.route('http://127.0.0.1:8081/api/imagenes/perfil', route => {
+    await page.route('**/api/imagenes/perfil', route => {
       uploads++
       expect(route.request().headers().authorization).toBe('Bearer ' + token)
       return route.fulfill({ json: { fotoUrl: 'https://photos.example.test/nueva.png' } })
     })
-    await page.route('http://127.0.0.1:8081/api/perfiles-administrador/mi-perfil', route => {
+    await page.route('**/api/perfiles-administrador/mi-perfil', route => {
       expect(route.request().method()).toBe('PUT')
       expect(route.request().postDataJSON()).toEqual({ fotoUrl: 'https://photos.example.test/nueva.png' })
       fotoUrl = route.request().postDataJSON().fotoUrl
       return route.fulfill({ json: { fotoUrl } })
     })
 
+    await page.goto('/dashboard')
+    await page.getByRole('button', { name: 'Cuenta' }).click()
+    await page.getByRole('menuitem', { name: 'Mi perfil' }).click()
+    await expect(page).toHaveURL(/\/mi-perfil$/)
     await page.goto('/mi-perfil')
     const main = page.getByRole('main')
+    await expect(main.getByRole('heading', { name: 'Mi perfil' })).toBeVisible()
+    await expect(main.getByText('brian@example.test')).toBeVisible()
+    await expect(main.getByText(rol === 'AdministradorPrincipal' ? 'Administrador Principal' : 'Administrador', { exact: true }).first()).toBeVisible()
+    await expect(main.getByRole('textbox')).toHaveCount(0)
+    await expect(main.getByRole('button', { name: 'Seleccionar fotografía' })).toHaveCount(0)
+    await main.getByRole('button', { name: 'Editar información' }).click()
+    await expect(page).toHaveURL(/\/mi-perfil\/editar$/)
     await expect(main.getByRole('textbox', { name: 'Nombre', exact: true })).toHaveValue('Brian')
     await expect(main.getByRole('textbox', { name: 'Nombre', exact: true })).toBeEditable()
-    for (const label of ['Rol', 'Estado', 'ID de usuario']) {
-      await expect(main.getByLabel(label, { exact: true })).toHaveCount(0)
-      await expect(main.getByText(label, { exact: true })).toHaveCount(0)
-    }
+    await main.getByRole('textbox', { name: 'Nombre', exact: true }).fill('No guardar')
+    await main.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(page).toHaveURL(/\/mi-perfil$/)
+    await expect(main.getByText('Brian', { exact: true }).first()).toBeVisible()
+    expect(saves).toBe(0)
+    await main.getByRole('button', { name: 'Editar información' }).click()
+    await expect(main.getByRole('textbox', { name: 'Nombre', exact: true })).toHaveValue('Brian')
     await main.getByRole('textbox', { name: 'Nombre', exact: true }).fill(' ')
     await main.getByRole('button', { name: 'Guardar cambios' }).click()
     await expect(main.getByText('El nombre es obligatorio.')).toBeVisible()
@@ -64,6 +79,8 @@ for (const rol of ['Administrador', 'AdministradorPrincipal']) {
     await main.getByRole('textbox', { name: 'Correo electrónico', exact: true }).fill('duplicado@example.test')
     await main.getByRole('button', { name: 'Guardar cambios' }).click()
     await expect(main.getByRole('alert')).toHaveText('Este correo electrónico ya está registrado.')
+    await expect(page).toHaveURL(/\/mi-perfil\/editar$/)
+    await expect(main.getByRole('textbox', { name: 'Nombre', exact: true })).toHaveValue('Brian Actualizado')
     await main.getByRole('textbox', { name: 'Correo electrónico', exact: true }).fill('nuevo@example.test')
     await main.getByLabel('Teléfono', { exact: true }).fill('1'.repeat(26))
     await main.getByRole('button', { name: 'Guardar cambios' }).click()
@@ -75,7 +92,10 @@ for (const rol of ['Administrador', 'AdministradorPrincipal']) {
     await expect(main.getByRole('textbox', { name: 'Nombre', exact: true })).toBeDisabled()
     await expect.poll(() => typeof completarGuardado).toBe('function')
     completarGuardado()
+    await expect(page).toHaveURL(/\/mi-perfil$/)
     await expect(page.getByRole('alert').filter({ hasText: 'Perfil actualizado correctamente.' })).toBeVisible()
+    await expect(main.getByText('nuevo@example.test', { exact: true })).toBeVisible()
+    await expect(main.getByRole('textbox')).toHaveCount(0)
     await expect(page.getByRole('banner').getByText('Brian Actualizado', { exact: true })).toBeVisible()
     await expect(page.getByRole('navigation').getByText('nuevo@example.test', { exact: true })).toBeVisible()
     const session = await page.evaluate(() => ({ user: JSON.parse(sessionStorage.getItem('adminUser')), token: sessionStorage.getItem('adminToken') }))
@@ -83,6 +103,7 @@ for (const rol of ['Administrador', 'AdministradorPrincipal']) {
     expect(session.token).toBe(token)
     expect(saves).toBe(2)
 
+    await main.getByRole('button', { name: 'Editar información' }).click()
     const input = main.locator('input[type=file]')
     await input.setInputFiles({ name: 'invalida.gif', mimeType: 'image/gif', buffer: Buffer.from('invalid') })
     await expect(main.getByText('Selecciona una imagen JPEG, PNG o WEBP de hasta 5 MB.')).toBeVisible()

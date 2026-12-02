@@ -15,9 +15,11 @@ function backendMessage(data) {
     const text = readable(data[key])
     if (text) return text
   }
-  if (data.errors && typeof data.errors === 'object') {
-    const messages = Object.values(data.errors).flat().map(readable).filter(Boolean)
-    if (messages.length) return messages.slice(0, 3).join(' ')
+  for (const errors of [data.errores, data.errors]) {
+    if (errors && typeof errors === 'object') {
+      const messages = Object.values(errors).flat().map(readable).filter(Boolean)
+      if (messages.length) return messages.slice(0, 3).join(' ')
+    }
   }
   return readable(data.title)
 }

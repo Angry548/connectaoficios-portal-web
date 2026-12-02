@@ -32,7 +32,7 @@ export default function PromotionPlansPage() {
       const plan = await service.obtenerPlanPorId(id)
       if (current !== request.current) return
       if (edit) { setDetail(null); setForm({ plan }) }
-      else setDetail({ title: 'Detalle del plan', fields: [['ID', plan.id], ['Nombre', plan.nombre], ['Descripción', plan.descripcion], ['Duración', `${plan.duracionDias} días`], ['Precio', precio(plan.precio)], ['Estado', plan.activo ? 'Activo' : 'Inactivo']] })
+      else setDetail({ title: 'Detalle del plan', fields: [['ID', plan.id], ['Nombre', plan.nombre], ['Descripción', plan.descripcion], ['Duración', `${plan.duracionDias} días`], ['Precio base', precio(plan.precio)], ['Comisión', `${precio(plan.importeComision)} (${plan.porcentajeComision ?? '—'} %)`], ['Total', precio(plan.total)], ['Estado', plan.activo ? 'Activo' : 'Inactivo']] })
     } catch (err) { if (current === request.current) setDetail({ title: 'Detalle del plan', error: obtenerMensajeError(err) }) }
   }
   async function confirm() {
@@ -47,9 +47,9 @@ export default function PromotionPlansPage() {
   return <Box>
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="space-between" sx={{ mb: 3 }}><Typography variant="h6" fontWeight={700}>Planes de Promoción</Typography><Button variant="contained" onClick={() => setForm({ plan: null })}>Nueva promoción</Button></Stack>
     <PromotionFilters fields={fields} onApply={list.apply} disabled={busy || list.loading} onRefresh={list.reload} refreshing={list.loading} />
-    <PromotionTable list={list} columns={['Nombre', 'Descripción', 'Duración', 'Precio', 'Estado', 'Acciones']}>
+    <PromotionTable list={list} columns={['Nombre', 'Descripción', 'Duración', 'Precio base', 'Comisión', 'Total', 'Estado', 'Acciones']}>
       {list.contenido.map((plan) => <TableRow key={plan.id} hover>
-        <TableCell>{plan.nombre}</TableCell><TableCell sx={{ maxWidth: 300, overflowWrap: 'anywhere' }}>{plan.descripcion || '—'}</TableCell><TableCell>{plan.duracionDias} días</TableCell><TableCell>{precio(plan.precio)}</TableCell><TableCell><Chip size="small" color={plan.activo ? 'success' : 'default'} label={plan.activo ? 'Activo' : 'Inactivo'} /></TableCell>
+        <TableCell>{plan.nombre}</TableCell><TableCell sx={{ maxWidth: 300, overflowWrap: 'anywhere' }}>{plan.descripcion || '—'}</TableCell><TableCell>{plan.duracionDias} días</TableCell><TableCell>{precio(plan.precio)}</TableCell><TableCell>{precio(plan.importeComision)} · {plan.porcentajeComision ?? '—'} %</TableCell><TableCell>{precio(plan.total)}</TableCell><TableCell><Chip size="small" color={plan.activo ? 'success' : 'default'} label={plan.activo ? 'Activo' : 'Inactivo'} /></TableCell>
         <TableCell align="center"><RowActionsMenu disabled={busy} label={`Acciones del plan #${plan.id}`} actions={[
  { label: 'Ver detalle', onClick: () => loadPlan(plan.id) },
  { label: 'Editar', onClick: () => loadPlan(plan.id, true) },

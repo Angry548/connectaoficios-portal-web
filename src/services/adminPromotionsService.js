@@ -2,6 +2,7 @@ import apiJava from './apiJava'
 
 const planes = '/api/planes-promocion'
 const promociones = '/api/promociones'
+const pagos = '/api/transacciones-pago'
 const listar = async (url, filtros = {}) => {
   const params = Object.fromEntries(Object.entries(filtros).filter(([, value]) => value !== '' && value != null))
   const { data } = await apiJava.get(url, { params })
@@ -22,4 +23,6 @@ export default {
   obtenerPromociones: (filtros) => listar(`${promociones}/paginadas`, filtros),
   obtenerPromocionPorId: async (id) => (await apiJava.get(`${promociones}/${id}`)).data,
   finalizarPromocion: async (id) => (await apiJava.put(`${promociones}/${id}/finalizar`)).data,
+  obtenerTransacciones: (filtros) => listar(`${pagos}/paginadas`, filtros),
+  obtenerIngresosSimulados: async (options) => (await apiJava.get(`${pagos}/ingresos-simulados`, options)).data,
 }
