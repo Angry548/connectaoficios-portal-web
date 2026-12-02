@@ -1,0 +1,49 @@
+.landing-hero-field {
+  position:absolute;
+  inset:0;
+  z-index:0;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  color:#0f766e;
+  pointer-events:none;
+  translate:var(--hero-bg-x,0) var(--hero-bg-y,0);
+  transition:translate .3s ease-out;
+}
+.landing-field-loop,.landing-field-route { fill:none; stroke:currentColor; stroke-width:1.4; opacity:.17; }
+.landing-field-route { stroke-dasharray:4 6; opacity:.29; }
+.landing-field-node { stroke:#177d70; stroke-width:2; fill:#f8fffd; opacity:.62; }
+.landing-field-symbol { opacity:.31; }
+.landing-field-symbol svg { display:block; width:20px; height:20px; }
+.landing-hero .landing-assembly { opacity:.36; }
+.landing-hero .landing-hero-devices { z-index:1; }
+.landing-hero .landing-float { translate:var(--hero-fg-x,0) var(--hero-fg-y,0); }
+.landing-scene:has(.landing-hero-field:not([data-ambient-active])) :is(.landing-phone-front,.landing-phone-back,.landing-float) {
+  animation-play-state:paused;
+}
+@media (min-width:920px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .landing-hero-field[data-ambient-active] .landing-field-node { animation:landing-field-pulse 8s ease-in-out infinite; }
+  .landing-hero-field[data-ambient-active] .landing-field-node:nth-of-type(even) { animation-delay:-4s; }
+}
+@keyframes landing-field-pulse {
+  50% { opacity:.3; }
+}
+@supports (animation-timeline:view()) {
+  @media (min-width:920px) and (prefers-reduced-motion:no-preference) {
+    .landing-hero-field {
+      animation:landing-field-parallax linear both;
+      animation-timeline:view();
+      animation-range:exit 0% exit 100%;
+    }
+  }
+}
+@keyframes landing-field-parallax { from { transform:translateY(0); } to { transform:translateY(20px); } }
+@media (max-width:920px) {
+  .landing-field-symbol:nth-last-child(-n+2),.landing-field-node:nth-of-type(even) { display:none; }
+}
+@media (max-width:460px) {
+  .landing-field-symbol,.landing-field-loop:nth-child(2) { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .landing-hero-field,.landing-hero .landing-float { animation:none; transition:none; transform:none; translate:none; }
+}
