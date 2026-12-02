@@ -15,12 +15,14 @@ import {
 } from '@mui/material'
 
 import {
+  ArrowBack,
   LockOutlined,
   VisibilityOffOutlined,
   VisibilityOutlined,
 } from '@mui/icons-material'
 
 import {
+  Link,
   Navigate,
   useNavigate,
 } from 'react-router-dom'
@@ -203,6 +205,10 @@ export default function LoginPage() {
           },
         }}
       >
+        <Button component={Link} to="/" startIcon={<ArrowBack />} sx={{ mb: 2, color: "#0F766E" }}>
+          Volver al inicio
+        </Button>
+
         {/* ICONO */}
         <Box
           sx={{
