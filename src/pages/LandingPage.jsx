@@ -305,7 +305,7 @@ function DownloadSection() {
           <h2>Lleva ConnectaOficios contigo</h2>
           <p>Descubre o publica servicios y coordina trabajos desde tu teléfono Android.</p>
           {apkUrl ? (
-            <a className="landing-button landing-button-light" href={apkUrl}><DownloadOutlined /> Descargar para Android</a>
+            <a className="landing-button landing-button-light" href={apkUrl} aria-label="Descargar ConnectaOficios para Android"><DownloadOutlined /> Descargar APK</a>
           ) : (
             <p className="landing-apk-status">APK disponible próximamente</p>
           )}
