@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Box, Button, CircularProgress, Snackbar, Stack, TextField, Typography } from '@mui/material'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { EditOutlined } from '@mui/icons-material'
 import { useAuth } from '../context/AuthContext'
 import UserAvatar from '../components/UserAvatar'
 import AdminPageHeader from '../components/AdminPageHeader'
@@ -7,13 +9,15 @@ import { obtenerMiUsuario, obtenerMiPerfil, subirFoto, guardarFoto, guardarMisDa
 import { notificarFotoActualizada } from '../services/avatarService'
 import obtenerMensajeError from '../utils/getApiErrorMessage'
 
-export default function AdminProfilePage() {
+export default function AdminProfilePage({ editable = false }) {
+  const navigate = useNavigate()
+  const location = useLocation()
   const { usuario, actualizarDatosPersonales } = useAuth()
   const [formulario, setFormulario] = useState(() => ({ nombre: usuario.nombre || '', correo: usuario.correo || '', telefono: usuario.telefono || '' }))
   const [errores, setErrores] = useState({})
   const [guardandoDatos, setGuardandoDatos] = useState(false)
   const [errorDatos, setErrorDatos] = useState('')
-  const [exito, setExito] = useState(false)
+  const [exito, setExito] = useState(() => Boolean(location.state?.perfilActualizado))
   const enviandoDatos = useRef(false)
   const [datos, setDatos] = useState(null)
   const [perfil, setPerfil] = useState(null)
@@ -105,7 +109,7 @@ export default function AdminProfilePage() {
       actualizarDatosPersonales(actualizado)
       setDatos(actualizado)
       setFormulario({ nombre: actualizado.nombre, correo: actualizado.correo, telefono: actualizado.telefono || '' })
-      setExito(true)
+      navigate('/mi-perfil', { replace: true, state: { perfilActualizado: true } })
     } catch (err) {
       setErrorDatos(err.response?.status === 409 ? 'Este correo electrónico ya está registrado.' : obtenerMensajeError(err))
     } finally {
@@ -115,17 +119,19 @@ export default function AdminProfilePage() {
   }
 
   const identidad = datos || usuario
+  const rol = usuario.rol === 'AdministradorPrincipal' ? 'Administrador Principal' : usuario.rol || 'No disponible'
   return <Box>
-    <AdminPageHeader title="Mi perfil" description="Actualiza tus datos personales y tu fotografía." />
+    <AdminPageHeader title={editable ? 'Editar información' : 'Mi perfil'} description={editable ? 'Actualiza tus datos personales y tu fotografía.' : 'Consulta tu información personal y los datos de tu cuenta.'} />
     {aviso && <Alert severity="warning" sx={{ mb: 2 }}>{aviso}</Alert>}
     {error && <Alert severity="error" sx={{ mb: 2 }} action={!listo && <Button disabled={guardando} onClick={() => { setCargando(true); setRevision((n) => n + 1) }}>Reintentar</Button>}>{error}</Alert>}
     {mensaje && <Alert severity="success" sx={{ mb: 2 }}>{mensaje}</Alert>}
     <Box sx={{ bgcolor: 'background.paper', border: '1px solid #EAECF0', borderRadius: 3, p: { xs: 2, sm: 3 }, maxWidth: 800 }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems="center" sx={{ mb: 3 }}>
+      {cargando ? <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}><CircularProgress size={24} aria-label="Cargando perfil" /></Box> : <><Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems="center" sx={{ mb: 3 }}>
         <UserAvatar nombre={identidad.nombre} fotoUrl={archivo ? preview : perfil?.fotoUrl} size={88} />
         <Box>
           <Typography fontWeight={700}>{identidad.nombre}</Typography>
-          <Typography variant="body2" color="text.secondary">JPEG, PNG o WEBP · Hasta 5 MB</Typography>
+          {!editable && <Typography variant="body2" color="text.secondary">{rol}</Typography>}
+          {editable && <><Typography variant="body2" color="text.secondary">JPEG, PNG o WEBP · Hasta 5 MB</Typography>
           <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
             <Button component="label" variant="outlined" disabled={cargando || guardando || !listo}>
               Seleccionar fotografía<input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={seleccionar} />
@@ -134,11 +140,10 @@ export default function AdminProfilePage() {
               {guardando ? 'Guardando…' : 'Guardar fotografía'}
             </Button>
           </Stack>
-          {archivo && <Typography variant="caption">{archivo.name}</Typography>}
+          {archivo && <Typography variant="caption">{archivo.name}</Typography>}</>}
         </Box>
       </Stack>
-      {cargando && <CircularProgress size={24} aria-label="Cargando perfil" />}
-      <Box component="form" noValidate onSubmit={guardarDatos}>
+      {editable ? <Box component="form" noValidate onSubmit={guardarDatos}>
         {errorDatos && <Alert severity="error" sx={{ mb: 2 }}>{errorDatos}</Alert>}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
           {[['nombre', 'Nombre', 'text', 'name'], ['correo', 'Correo electrónico', 'email', 'email'], ['telefono', 'Teléfono', 'tel', 'tel']].map(([campo, label, type, autoComplete]) =>
@@ -146,13 +151,14 @@ export default function AdminProfilePage() {
               value={formulario[campo]} onChange={(event) => cambiar(campo, event.target.value)}
               disabled={cargando || guardandoDatos} error={Boolean(errores[campo])} helperText={errores[campo]} />)}
         </Box>
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
-          <Button type="submit" variant="contained" disabled={cargando || guardandoDatos}
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1.5, mt: 3 }}>
+          <Button variant="outlined" disabled={guardandoDatos || guardando} onClick={() => navigate('/mi-perfil')}>Cancelar</Button>
+          <Button type="submit" variant="contained" disabled={cargando || guardandoDatos || guardando}
             startIcon={guardandoDatos ? <CircularProgress size={18} color="inherit" /> : null}>
             {guardandoDatos ? 'Guardando…' : 'Guardar cambios'}
           </Button>
         </Box>
-      </Box>
+      </Box> : <><Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2.5 }}>{[['Nombre', identidad.nombre], ['Correo electrónico', identidad.correo], ['Teléfono', identidad.telefono], ['Rol', rol]].map(([label, value]) => <Box key={label} sx={{ minWidth: 0 }}><Typography component="dt" sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 700, mb: 0.6 }}>{label}</Typography><Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere', fontWeight: 500 }}>{value || 'No registrado'}</Typography></Box>)}</Box><Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}><Button variant="contained" startIcon={<EditOutlined />} onClick={() => navigate('/mi-perfil/editar')}>Editar información</Button></Box></>}</>}
     </Box>
     <Snackbar open={exito} autoHideDuration={6000} onClose={() => setExito(false)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
       <Alert severity="success" variant="filled" onClose={() => setExito(false)}>Perfil actualizado correctamente.</Alert>

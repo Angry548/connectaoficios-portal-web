@@ -29,6 +29,8 @@ import {
   PeopleAltOutlined,
   LocalOfferOutlined,
   SettingsOutlined,
+  CategoryOutlined,
+  PlaceOutlined,
 } from '@mui/icons-material'
 
 import {
@@ -241,6 +243,11 @@ export default function AdminLayout() {
         {['Administrador', 'AdministradorPrincipal'].includes(usuario?.rol) && (
           <OpcionMenu onClose={cerrarDrawerMovil} to="/promociones" texto="Promociones" icono={<LocalOfferOutlined />} />
         )}
+
+        {['Administrador', 'AdministradorPrincipal'].includes(usuario?.rol) && <>
+          <OpcionMenu onClose={cerrarDrawerMovil} to="/catalogos/categorias" texto="Categorías" icono={<CategoryOutlined />} />
+          <OpcionMenu onClose={cerrarDrawerMovil} to="/catalogos/zonas" texto="Zonas de cobertura" icono={<PlaceOutlined />} />
+        </>}
 
         <OpcionMenu onClose={cerrarDrawerMovil}
           to="/reportes"

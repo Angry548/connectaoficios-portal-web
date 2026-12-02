@@ -10,6 +10,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import AdminPrincipalRoute from './components/AdminPrincipalRoute'
 
 import LoginPage from './pages/LoginPage'
+import LandingPage from './pages/LandingPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 
 import DashboardPage from './pages/dashboard/DashboardPage'
@@ -23,6 +24,8 @@ import './App.css'
 import PromotionsPage from './pages/promociones/PromotionsPage'
 import PromotionPlansPage from './pages/promociones/PromotionPlansPage'
 import ContractedPromotionsPage from './pages/promociones/ContractedPromotionsPage'
+import PromotionTransactionsPage from './pages/promociones/PromotionTransactionsPage'
+import CatalogosPage from './pages/catalogos/CatalogosPage'
 
 export default function App() {
   return (
@@ -68,7 +71,11 @@ export default function App() {
           <Route path="/promociones" element={<PromotionsPage />}>
             <Route path="planes" element={<PromotionPlansPage />} />
             <Route path="contratadas" element={<ContractedPromotionsPage />} />
+            <Route path="transacciones" element={<PromotionTransactionsPage />} />
           </Route>
+
+          <Route path="/catalogos/categorias" element={<CatalogosPage key="categorias" tipo="categorias" />} />
+          <Route path="/catalogos/zonas" element={<CatalogosPage key="zonas" tipo="zonas" />} />
 
           <Route
             path="/reportes"
@@ -97,7 +104,8 @@ export default function App() {
             />
           </Route>
 
-          <Route path="/mi-perfil" element={<AdminProfilePage />} />
+          <Route path="/mi-perfil" element={<AdminProfilePage key="lectura" />} />
+          <Route path="/mi-perfil/editar" element={<AdminProfilePage key="editar" editable />} />
 
           <Route
             path="/cambiar-contrasena"
@@ -108,15 +116,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route
-        path="/"
-        element={
-          <Navigate
-            to="/dashboard"
-            replace
-          />
-        }
-      />
+      <Route path="/" element={<LandingPage />} />
 
       <Route
         path="*"

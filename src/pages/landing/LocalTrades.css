@@ -1,0 +1,145 @@
+.landing-trades {
+  background: radial-gradient(ellipse at 34% 64%, #e0f3ee 0%, transparent 74%), #f7fcfa;
+}
+
+.landing-trades-board {
+  display: grid;
+  grid-template-columns: minmax(0, .89fr) minmax(0, 1.16fr) minmax(0, .95fr);
+  grid-template-areas: "intro intro plumbing" "tech electric painting";
+  column-gap: clamp(15px, 2.8vw, 42px);
+  row-gap: clamp(19px, 3vw, 46px);
+}
+
+.landing-trades-intro {
+  grid-area: intro;
+  align-self: center;
+}
+
+.landing .landing-trades h2 {
+  max-width: none;
+  font-size: clamp(2.6rem, 6.1vw, 5.7rem);
+  line-height: .99;
+  text-wrap: pretty;
+}
+
+.landing-trades h2 em {
+  color: #076c60;
+  font-style: normal;
+}
+
+.landing .landing-trades-caption {
+  margin-top: 16px;
+  color: #405c69;
+  font-size: .875rem;
+}
+
+.landing-trades-grid {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-trades-item { min-width: 0; }
+.landing-trades-item--electricidad { grid-area: electric; --trades-rise: 34px; --trades-delay: 0ms; }
+.landing-trades-item--plomeria { grid-area: plumbing; --trades-rise: 24px; --trades-delay: 50ms; }
+.landing-trades-item--tecnologia { grid-area: tech; align-self: end; --trades-rise: 22px; --trades-delay: 65ms; }
+.landing-trades-item--pintura { grid-area: painting; align-self: center; --trades-rise: 40px; --trades-delay: 125ms; }
+
+.landing .landing-trades-item[data-reveal] {
+  transition-delay: var(--trades-delay);
+}
+
+.landing .landing-trades-item[data-reveal="pending"]:not(:focus-within) {
+  transform: translateY(var(--trades-rise)) scale(.97);
+}
+
+.landing-trades-item figure {
+  margin: 0;
+  transition: transform .28s ease;
+}
+
+.landing-trades-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--trades-ratio, 5 / 4);
+  object-fit: cover;
+  object-position: 50% var(--trades-focus, 47%);
+  border-radius: clamp(12px, 2vw, 25px);
+  background: #d9eae5;
+}
+
+.landing-trades-item--electricidad { --trades-ratio: 5 / 5.3; --trades-focus: 44%; }
+.landing-trades-item--plomeria { --trades-ratio: 5 / 3.5; --trades-focus: 30%; }
+.landing-trades-item--tecnologia { --trades-ratio: 5 / 4.05; --trades-focus: 39%; }
+.landing-trades-item--pintura { --trades-ratio: 5 / 4.6; --trades-focus: 37%; }
+
+.landing-trades-item figcaption {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-top: 12px;
+  color: #122f45;
+}
+
+.landing-trades-icon {
+  display: grid;
+  width: 37px;
+  height: 37px;
+  flex: none;
+  place-items: center;
+  border-radius: 12px;
+  background: #e0f2e9;
+  color: #086a5d;
+  transition: background-color .28s ease, color .28s ease;
+}
+
+.landing-trades-icon svg { font-size: 21px; }
+.landing-trades-item strong, .landing-trades-item small { display: block; }
+.landing-trades-item small { color: #436272; }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .landing-trades-item figure:hover { transform: translateY(-6px); }
+  .landing-trades-item figure:hover .landing-trades-icon { background: #086a5d; color: #fff; }
+}
+
+@media (max-width: 830px) {
+  .landing-trades-board { display: block; }
+
+  .landing-trades-grid {
+    display: flex;
+    gap: 14px;
+    margin-top: 26px;
+    padding: 0 1px 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1px;
+    overscroll-behavior-inline: contain;
+  }
+
+  .landing-trades-item {
+    flex: 0 0 min(74vw, 290px);
+    align-self: auto;
+    scroll-snap-align: start;
+    --trades-ratio: 5 / 5.6;
+    --trades-delay: 0ms;
+  }
+
+  .landing .landing-trades-item[data-reveal="pending"]:not(:focus-within) {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .landing-trades-item[data-reveal="pending"]:not(:focus-within) {
+    opacity: 1;
+    transform: none;
+  }
+
+  .landing-trades-item figure,
+  .landing-trades-icon {
+    transition: none;
+  }
+}
